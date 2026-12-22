@@ -69,10 +69,42 @@ layout: default
 
 		controlElevation.on('eledata_loaded', function(e) {
 			controlLayer.addOverlay(e.layer, e.name);
+			{% if page.geos %}
+			var combinedBounds = e.layer.getBounds ? e.layer.getBounds() : null;
+			var extraGeos = [
+				{% for g in page.geos %}'https://jbad.github.io/map/{{ g }}'{% unless forloop.last %}, {% endunless %}{% endfor %}
+			];
+			var loadedExtra = 0;
+			extraGeos.forEach(function(geoUrl, idx) {
+				fetch(geoUrl)
+					.then(function(r) { return r.text(); })
+					.then(function(xmlText) {
+						var doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+						var gj = toGeoJSON.gpx(doc);
+						var layer = L.geoJSON(gj, {
+							style: { color: '#ff5500', weight: 4, opacity: 0.9 }
+						}).addTo(map);
+						var label = (gj.features[0] && gj.features[0].properties && gj.features[0].properties.name) || ('Segment ' + (idx + 2));
+						controlLayer.addOverlay(layer, label);
+						if (layer.getBounds && layer.getBounds().isValid()) {
+							combinedBounds = combinedBounds ? combinedBounds.extend(layer.getBounds()) : layer.getBounds();
+						}
+					})
+					.finally(function() {
+						loadedExtra++;
+						if (loadedExtra === extraGeos.length && combinedBounds && combinedBounds.isValid()) {
+							map.fitBounds(combinedBounds, { padding: [20, 20] });
+						}
+					});
+			});
+			{% endif %}
 		});
 
 		controlElevation.load(opts.elevationControl.url);
 	</script>
+	{% if page.geos %}
+	<script src="/map/tools/togeojson.js"></script>
+	{% endif %}
 
 	<!-- i18n -->
 	<script>
