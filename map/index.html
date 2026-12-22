@@ -9,24 +9,34 @@ title: Jbad's Map
 <script type="text/javascript" src="/map/js/map.js"></script>
 <h1>{{ page.title }}</h1>
 trying to make a map...
-<script> var maplist = [];</script>
+<script>
+  var maplist = [];
+  var routeRequests = [];
+</script>
 <div id='map' style="width: 100%; height: 400px;"></div>
 {% for post in site.categories.map %}
 <li>
   <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}<br>
     <script id="{{post.title}}" type="text/javascript">
-      $.ajax('{{post.geo}}').done(function(gpx) {
-	  var gpxData = toGeoJSON.gpx(gpx);
-      maplist.push({
-	"data": gpxData,
-	"link":"{{ post.url}}",
-	"description":"{{post.description}}"
-      })});
+      routeRequests.push(
+        $.ajax('{{post.geo}}').done(function(gpx) {
+          var gpxData = toGeoJSON.gpx(gpx);
+          maplist.push({
+            "data": gpxData,
+            "link": "{{ post.url }}",
+            "description": "{{ post.description }}"
+          });
+        })
+      );
     </script>
   </a><br></li>
 {% endfor %}
 
+<script>
+  $(function() {
+    Promise.allSettled(routeRequests).then(function() {
+      load();
+    });
+  });
+</script>
 
-
-<body onload="load()">
-</body>
