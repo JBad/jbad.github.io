@@ -28,6 +28,20 @@ trying to make a map...
           });
         })
       );
+      {% if post.geos %}
+      {% for g in post.geos %}
+      routeRequests.push(
+        $.ajax('{{ g }}').done(function(gpx) {
+          var gpxData = toGeoJSON.gpx(gpx);
+          maplist.push({
+            "data": gpxData,
+            "link": "{{ post.url }}",
+            "description": "{{ post.description }}"
+          });
+        })
+      );
+      {% endfor %}
+      {% endif %}
     </script>
   </a><br></li>
 {% endfor %}
